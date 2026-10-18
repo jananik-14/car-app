@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:typed_data';
 import 'package:go_router/go_router.dart';
 import '../screens/login_screen.dart';
 import '../screens/profile_creation_screen.dart';
@@ -30,7 +29,6 @@ import '../screens/payment_screen.dart';
 import '../screens/subscription_checkout_screen.dart';
 
 import '../services/auth_service.dart';
-import '../utils/temp_admin_config.dart';
 
 void openVehicleDetail(BuildContext context, String listingId) {
   context.push('/listing-pdf/$listingId');
@@ -77,7 +75,6 @@ class AppRouter {
       }
 
       if (loggedIn && location == '/login') {
-        final phone = AuthService().currentPhone ?? '';
         final isAdmin = AuthService.currentUserRole == 'admin';
         return isAdmin ? '/admin' : '/browse';
       }
@@ -149,6 +146,10 @@ class AppRouter {
         builder: (context, state) => const AdminClientsDetailsScreen(),
       ),
       GoRoute(
+        path: '/admin-clients',
+        builder: (context, state) => const AdminClientsDetailsScreen(),
+      ),
+      GoRoute(
         path: '/admin-approval',
         builder: (context, state) {
           final categoryStr = state.uri.queryParameters['category'];
@@ -180,6 +181,10 @@ class AppRouter {
       ),
       GoRoute(
         path: '/admin/notifications',
+        builder: (context, state) => const AdminNotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/admin-notifications',
         builder: (context, state) => const AdminNotificationsScreen(),
       ),
       GoRoute(

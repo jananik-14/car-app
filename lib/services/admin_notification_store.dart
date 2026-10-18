@@ -29,4 +29,9 @@ class AdminNotificationStore extends ChangeNotifier {
     for (var n in notifications) { n.isRead = true; }
     notifyListeners();
   }
+
+  void markRead(AdminNotificationItem item) {
+    item.isRead = true;
+    notifyListeners();
+  }
 }

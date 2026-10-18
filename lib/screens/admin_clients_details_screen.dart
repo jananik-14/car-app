@@ -93,12 +93,20 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handlePhoneQueryParam();
+    });
     _loadAllClients();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _handlePhoneQueryParam();
+  }
+
+  void _handlePhoneQueryParam() {
+    if (!mounted) return;
     try {
       final uri = GoRouterState.of(context).uri;
       final phoneParam = uri.queryParameters['phone'] ?? uri.queryParameters['clientPhone'];
@@ -112,9 +120,30 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
       }
 
       if (phoneParam != null && phoneParam.trim().isNotEmpty) {
-        _selectedClientPhone = ProfileStorageHelper.normalizePhone(phoneParam);
+        final normalized = ProfileStorageHelper.normalizePhone(phoneParam);
+        setState(() {
+          _selectedClientPhone = normalized;
+        });
+        _validateSelectedClient();
       }
     } catch (_) {}
+  }
+
+  void _validateSelectedClient() {
+    if (_isLoadingClients) return;
+    if (_selectedClientPhone == null) return;
+
+    final exists = _clients.any((c) => c.phone == _selectedClientPhone);
+    if (!exists) {
+      setState(() {
+        _selectedClientPhone = null;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Client not found')),
+        );
+      }
+    }
   }
 
   Future<void> _loadAllClients() async {
@@ -272,6 +301,7 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
         _clients = loaded;
         _isLoadingClients = false;
       });
+      _validateSelectedClient();
     }
   }
 

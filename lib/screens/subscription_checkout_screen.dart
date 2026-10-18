@@ -12,6 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import '../services/payment_records_store.dart';
 import '../utils/profile_storage_helper.dart';
 import '../services/auth_service.dart';
+import '../utils/blob_storage.dart';
 
 class SubscriptionCheckoutScreen extends StatefulWidget {
   final String planId;
@@ -215,11 +216,26 @@ class _SubscriptionCheckoutScreenState
     await SubscriptionStore().submitRequest(_plan.id);
 
     final phone = AuthService().currentPhone;
+    final normalizedPhone = (phone != null && phone.isNotEmpty)
+        ? ProfileStorageHelper.normalizePhone(phone)
+        : 'unknown';
     final realName =
         await ProfileStorageHelper.getProfileField(phone ?? '', 'user_name') ??
             (phone != null && phone.isNotEmpty ? phone : 'Unknown User');
 
     final subId = 's_new_${DateTime.now().millisecondsSinceEpoch}';
+
+    String? screenshotKey;
+    if (_screenshot != null) {
+      try {
+        final bytes = await _screenshot!.readAsBytes();
+        screenshotKey = '$normalizedPhone/subscription/$subId';
+        await BlobStorage().put(screenshotKey, bytes);
+      } catch (e) {
+        debugPrint('Error saving subscription screenshot to BlobStorage: $e');
+      }
+    }
+
     LocalListingsStore().addPendingSubscription({
       'id': subId,
       'businessName': realName, // use actual user's name
@@ -232,7 +248,7 @@ class _SubscriptionCheckoutScreenState
       'timeAgo': 'Just now',
       'price': _formatAmount(_plan.price),
       'payRef': utr,
-      'screenshot': _screenshot?.path,
+      'screenshot': screenshotKey,
       'paymentStatus': 'Pending Verification',
       'gstStatus': 'N/A',
       'kycDocs': 'Not Attached',

@@ -38,7 +38,7 @@ class LotStatusInfo {
   });
 }
 
-enum BidResultType { leading, outbid, won, lost, cancelled }
+enum BidResultType { leading, outbid, won, lost }
 
 class _BidderSummary {
   final String name;
@@ -155,7 +155,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
 
   Future<void> _loadBidderSubscriptions() async {
     final prefs = await SharedPreferences.getInstance();
-    final allBids = LocalListingsStore().acceptedBids;
+    final allBids = LocalListingsStore().liveBids;
     final now = DateTime.now();
     final Map<String, Map<String, String>> map = {};
 
@@ -248,7 +248,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
   }
 
   List<Map<String, dynamic>> _bidsForLot(String lotId) {
-    return LocalListingsStore().acceptedBids.where((b) {
+    return LocalListingsStore().liveBids.where((b) {
       final vId = _s(b['vehicleId'] ?? b['listingId']);
       return vId == lotId;
     }).toList();
@@ -278,7 +278,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
   }
 
   Map<String, dynamic>? _findLot(String lotId) {
-    for (final l in LocalListingsStore().acceptedListings) {
+    for (final l in LocalListingsStore().publishedListings) {
       if (_s(l['id']) == lotId) return l;
     }
     return null;
@@ -295,7 +295,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
     final isHighest = bidAmt >= highestBidAmount && highestBidAmount > 0;
 
     if (lotStatus != null && lotStatus.status == LotStatus.cancelled) {
-      return BidResultType.cancelled;
+      return BidResultType.lost;
     }
 
     if (lotStatus == null || lotStatus.status == LotStatus.live) {
@@ -315,8 +315,6 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
         return 'Won';
       case BidResultType.lost:
         return 'Lost';
-      case BidResultType.cancelled:
-        return 'Cancelled';
     }
   }
 
@@ -330,8 +328,6 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
         return const Color(0xFF16A34A);
       case BidResultType.lost:
         return _grey;
-      case BidResultType.cancelled:
-        return _red;
     }
   }
 
@@ -345,8 +341,6 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
         return const Color(0xFFDCFCE7);
       case BidResultType.lost:
         return const Color(0xFFF3F4F6);
-      case BidResultType.cancelled:
-        return const Color(0xFFFEE2E2);
     }
   }
 
@@ -395,7 +389,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
 
   // Filtered Lots
   List<Map<String, dynamic>> _getFilteredLots() {
-    final listings = LocalListingsStore().acceptedListings;
+    final listings = LocalListingsStore().publishedListings;
     final query = _searchQuery.toLowerCase().trim();
 
     final filtered = listings.where((lot) {
@@ -465,7 +459,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
 
   // Filtered Bids (Bid Ledger)
   List<Map<String, dynamic>> _getFilteredBids() {
-    final allBids = LocalListingsStore().acceptedBids;
+    final allBids = LocalListingsStore().liveBids;
     final query = _searchQuery.toLowerCase().trim();
 
     final filtered = allBids.where((bid) {
@@ -522,8 +516,8 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
 
   // Bidders List
   List<_BidderSummary> _getFilteredBidders() {
-    final allBids = LocalListingsStore().acceptedBids;
-    final listings = LocalListingsStore().acceptedListings;
+    final allBids = LocalListingsStore().liveBids;
+    final listings = LocalListingsStore().publishedListings;
     final query = _searchQuery.toLowerCase().trim();
 
     final Map<String, List<Map<String, dynamic>>> bidsByBidder = {};
@@ -615,8 +609,8 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
 
   // Real Top Stat Cards calculations
   Widget _buildRealStatCards(bool isWide, bool isMobile) {
-    final listings = LocalListingsStore().acceptedListings;
-    final allBids = LocalListingsStore().acceptedBids;
+    final listings = LocalListingsStore().publishedListings;
+    final allBids = LocalListingsStore().liveBids;
 
     final totalBids = allBids.length;
 
@@ -776,8 +770,8 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
 
   // Tabs Header
   Widget _buildTabsHeader() {
-    final lotsCount = LocalListingsStore().acceptedListings.length;
-    final ledgerCount = LocalListingsStore().acceptedBids.length;
+    final lotsCount = LocalListingsStore().publishedListings.length;
+    final ledgerCount = LocalListingsStore().liveBids.length;
     final biddersCount = _getFilteredBidders().length;
 
     return Padding(
@@ -2077,7 +2071,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
           final b = bidders[i];
           return InkWell(
             onTap: () {
-              context.push('/admin-clients?phone=${b.phone}');
+              context.go('/admin-clients?phone=${ProfileStorageHelper.normalizePhone(b.phone)}');
             },
             borderRadius: BorderRadius.circular(10),
             child: Container(
@@ -2214,14 +2208,14 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
                             ),
                             DataCell(
                               OutlinedButton(
-                                onPressed: () {
-                                  context.push('/admin-clients?phone=${b.phone}');
-                                },
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
                                 child: const Text('View Profile', style: TextStyle(fontSize: 11)),
+                                onPressed: () => context.go(
+                                  '/admin-clients?phone=${ProfileStorageHelper.normalizePhone(b.phone)}',
+                                ),
                               ),
                             ),
                           ],
@@ -2499,7 +2493,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
       }
 
       final bidderPhones = LocalListingsStore()
-          .acceptedBids
+          .liveBids
           .where((b) => _s(b['vehicleId'] ?? b['listingId']) == lotId)
           .map((b) => ProfileStorageHelper.normalizePhone(
                 _s(b['bidderPhone'] ?? b['bidderUsername'] ?? b['phone']),
@@ -2621,7 +2615,7 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
       }
 
       final bidderPhones = LocalListingsStore()
-          .acceptedBids
+          .liveBids
           .where((b) => _s(b['vehicleId'] ?? b['listingId']) == lotId)
           .map((b) => ProfileStorageHelper.normalizePhone(
                 _s(b['bidderPhone'] ?? b['bidderUsername'] ?? b['phone']),

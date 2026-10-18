@@ -63,6 +63,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
   final Set<String> _viewedListingPdf = {};
   final Set<String> _viewedInspection = {};
   final Map<String, Uint8List?> _inspectionBytesCache = {};
+  final Map<String, Uint8List?> _screenshotBytesCache = {};
 
   Future<void> _loadUserProfiles() async {
     final allSubs = [
@@ -889,7 +890,12 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
               children: [
                 _buildSubStateTab(SubState.pending, 'Pending Only', _orange, pendingCount),
                 const SizedBox(width: 8),
-                _buildSubStateTab(SubState.accepted, 'Accepted', _green, acceptedCount),
+                _buildSubStateTab(
+                  SubState.accepted,
+                  _selectedCategory == MainCategory.vehiclePosts ? 'Published' : 'Accepted',
+                  _green,
+                  acceptedCount,
+                ),
                 const SizedBox(width: 8),
                 _buildSubStateTab(SubState.rejected, 'Rejected', _red, rejectedCount),
               ],
@@ -3152,10 +3158,193 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     }
   }
 
+  Future<Uint8List?> _loadSubscriptionScreenshot(String key) async {
+    if (_screenshotBytesCache.containsKey(key)) {
+      return _screenshotBytesCache[key];
+    }
+    try {
+      Uint8List? bytes = await BlobStorage().get(key);
+      if (bytes == null || bytes.isEmpty) {
+        try {
+          final f = File(key);
+          if (f.existsSync()) {
+            bytes = await f.readAsBytes();
+          }
+        } catch (_) {}
+      }
+      _screenshotBytesCache[key] = bytes;
+      return bytes;
+    } catch (e) {
+      debugPrint('Error loading screenshot for $key: $e');
+      _screenshotBytesCache[key] = null;
+      return null;
+    }
+  }
+
+  void _showScreenshotDialog(Uint8List bytes) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Payment Screenshot',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: _navy,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, thickness: 1),
+              Flexible(
+                child: InteractiveViewer(
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Center(
+                    child: Image.memory(
+                      bytes,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+              const Divider(height: 1, thickness: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildScreenshotThumbnail(dynamic screenshotKey) {
     final key = screenshotKey?.toString().trim() ?? '';
-    final bool hasKey = key.isNotEmpty;
+    if (key.isEmpty) {
+      return _buildNoScreenshotWidget();
+    }
 
+    return FutureBuilder<Uint8List?>(
+      initialData: _screenshotBytesCache[key],
+      future: _loadSubscriptionScreenshot(key),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: const Center(
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Loading...',
+                style: TextStyle(
+                  color: Colors.grey.shade500,
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          );
+        }
+
+        final bytes = snapshot.data;
+        if (bytes == null || bytes.isEmpty) {
+          return _buildNoScreenshotWidget();
+        }
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            GestureDetector(
+              onTap: () => _showScreenshotDialog(bytes),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.memory(
+                    bytes,
+                    fit: BoxFit.cover,
+                    width: 44,
+                    height: 44,
+                    errorBuilder: (_, __, ___) => _buildThumbPlaceholder(),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            TextButton.icon(
+              onPressed: () => _showScreenshotDialog(bytes),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: Colors.blue.shade700,
+              ),
+              icon: const Icon(Icons.visibility_outlined, size: 14),
+              label: const Text(
+                'View',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildNoScreenshotWidget() {
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -3168,59 +3357,19 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Colors.grey.shade300),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: !hasKey
-              ? Center(
-                  child: Icon(
-                    Icons.receipt_long_outlined,
-                    color: Colors.grey.shade400,
-                    size: 20,
-                  ),
-                )
-              : FutureBuilder<Uint8List?>(
-                  future: BlobStorage().get(key),
-                  builder: (context, snapshot) {
-                    final bytes = snapshot.data;
-                    if (bytes != null && bytes.isNotEmpty) {
-                      return Image.memory(
-                        bytes,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _buildThumbPlaceholder(),
-                      );
-                    }
-                    bool isLocalFile = false;
-                    try {
-                      isLocalFile = File(key).existsSync();
-                    } catch (_) {
-                      isLocalFile = false;
-                    }
-                    if (isLocalFile) {
-                      return Image.file(
-                        File(key),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _buildThumbPlaceholder(),
-                      );
-                    }
-                    return _buildThumbPlaceholder();
-                  },
-                ),
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: Colors.grey.shade400,
+            size: 20,
+          ),
         ),
         const SizedBox(width: 6),
-        TextButton.icon(
-          onPressed: hasKey ? () => _showDocumentViewerPlaceholder(key) : null,
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            foregroundColor: Colors.blue.shade700,
-          ),
-          icon: const Icon(Icons.visibility_outlined, size: 14),
-          label: const Text(
-            'View',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+        Text(
+          'No screenshot uploaded',
+          style: TextStyle(
+            color: Colors.grey.shade500,
+            fontSize: 11,
+            fontStyle: FontStyle.italic,
           ),
         ),
       ],

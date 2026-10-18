@@ -140,64 +140,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       currentIndex: 4, // Alerts tab index
       backgroundColor: const Color(0xFFF3F4F6),
       drawer: const AdminNavigationDrawer(),
-      appBar: AdminAppBar(
-        actions: [
-          ListenableBuilder(
-            listenable: AdminNotificationStore(),
-            builder: (context, _) {
-              int unreadCount = AdminNotificationStore().unreadCount;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.notifications_outlined, color: _navy),
-                    onPressed: () {},
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: _orange,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          unreadCount.toString(),
-                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-          IconButton(
-            icon: Icon(Icons.search, color: _navy),
-            onPressed: () {},
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 16, left: 8),
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: _navy,
-              shape: BoxShape.circle,
-            ),
-            child: const Center(
-              child: Text(
-                'AD',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const AdminAppBar(),
       body: ListenableBuilder(
         listenable: AdminNotificationStore(),
         builder: (context, _) {

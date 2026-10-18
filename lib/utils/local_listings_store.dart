@@ -29,6 +29,9 @@ class LocalListingsStore extends ChangeNotifier {
   List<Map<String, dynamic>> acceptedBids = [];
   List<Map<String, dynamic>> rejectedBids = [];
 
+  List<Map<String, dynamic>> get publishedListings => acceptedListings;
+  List<Map<String, dynamic>> get liveBids => acceptedBids;
+
   List<Map<String, dynamic>> pendingSubscriptions = [];
   List<Map<String, dynamic>> acceptedSubscriptions = [];
   List<Map<String, dynamic>> rejectedSubscriptions = [];
