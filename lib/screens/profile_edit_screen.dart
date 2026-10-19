@@ -10,6 +10,8 @@ import '../widgets/responsive_secondary_scaffold.dart';
 import '../widgets/kyc_upload_field.dart';
 import '../services/auth_service.dart';
 import '../utils/blob_storage.dart';
+import '../widgets/user_avatar.dart';
+
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
 
@@ -21,6 +23,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   // Local state
   bool _isLoading = true;
   Uint8List? _profileImageBytes;
+  bool _photoRemoved = false;
   bool _kycUploaded = false;
   String? _kycFileName;
   Uint8List? _kycDocumentBytes;
@@ -42,6 +45,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final phone = AuthService().currentPhone;
     if (phone == null) return;
 
+    final normPhone = ProfileStorageHelper.normalizePhone(phone);
     final name = await ProfileStorageHelper.getProfileField(phone, 'user_name');
     final email =
         await ProfileStorageHelper.getProfileField(phone, 'user_email');
@@ -53,6 +57,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final kycBytes = await blob.get('$phone/kyc');
     final kycUploaded = kycBytes != null;
     final kycFileName = prefs.getString('kyc_file_name_$phone');
+    final avatarBytes = await blob.get('$normPhone/avatar') ?? await blob.get('$phone/avatar');
 
     setState(() {
       _nameController.text = name ?? '';
@@ -62,6 +67,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       _mobileController.text = phone; // Actually display the logged in phone!
       _kycUploaded = kycUploaded;
       _kycFileName = kycFileName;
+      _profileImageBytes = avatarBytes;
       _isLoading = false;
     });
   }
@@ -106,40 +112,68 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       return;
     }
 
-    await ProfileStorageHelper.saveProfileField(
-        phone, 'user_name', _nameController.text.trim());
-    await ProfileStorageHelper.saveProfileField(
-        phone, 'user_email', _emailController.text.trim());
-    await ProfileStorageHelper.saveProfileField(
-        phone, 'user_city', _addressController.text.trim());
-    await ProfileStorageHelper.saveProfileField(
-        phone, 'user_dob', _dobController.text.trim());
-        
-    final prefs = await SharedPreferences.getInstance();
-    final blob = BlobStorage();
-    if (_kycDocumentBytes != null) {
-      await blob.put('$phone/kyc', _kycDocumentBytes!);
-      await prefs.setBool('kyc_uploaded_$phone', true);
-      if (_kycFileName != null) {
-        await prefs.setString('kyc_file_name_$phone', _kycFileName!);
-      }
-    } else if (_kycRemoved) {
-      await blob.delete('$phone/kyc');
-      await prefs.setBool('kyc_uploaded_$phone', false);
-      await prefs.remove('kyc_file_name_$phone');
-    }
+    try {
+      await ProfileStorageHelper.saveProfileField(
+          phone, 'user_name', _nameController.text.trim());
+      await ProfileStorageHelper.saveProfileField(
+          phone, 'user_email', _emailController.text.trim());
+      await ProfileStorageHelper.saveProfileField(
+          phone, 'user_city', _addressController.text.trim());
+      await ProfileStorageHelper.saveProfileField(
+          phone, 'user_dob', _dobController.text.trim());
+          
+      final prefs = await SharedPreferences.getInstance();
+      final blob = BlobStorage();
+      final normPhone = ProfileStorageHelper.normalizePhone(phone);
 
-    if (mounted) {
-      final fullName = _nameController.text.trim();
-      AdminNotificationStore().addNotification('Profile updated: $fullName updated their profile details', 'profile_edit');
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-      context.pop();
+      // Handle avatar photo storage
+      if (_profileImageBytes != null) {
+        await blob.put('$normPhone/avatar', _profileImageBytes!);
+        if (phone != normPhone) {
+          await blob.put('$phone/avatar', _profileImageBytes!);
+        }
+        await ProfileStorageHelper.setHasProfilePhoto(phone, true);
+        UserAvatar.refresh(phone);
+      } else if (_photoRemoved || _profileImageBytes == null) {
+        await blob.delete('$normPhone/avatar');
+        await blob.delete('$phone/avatar');
+        await ProfileStorageHelper.setHasProfilePhoto(phone, false);
+        UserAvatar.refresh(phone);
+      }
+
+      if (_kycDocumentBytes != null) {
+        await blob.put('$phone/kyc', _kycDocumentBytes!);
+        await prefs.setBool('kyc_uploaded_$phone', true);
+        if (_kycFileName != null) {
+          await prefs.setString('kyc_file_name_$phone', _kycFileName!);
+        }
+      } else if (_kycRemoved) {
+        await blob.delete('$phone/kyc');
+        await prefs.setBool('kyc_uploaded_$phone', false);
+        await prefs.remove('kyc_file_name_$phone');
+      }
+
+      if (mounted) {
+        final fullName = _nameController.text.trim();
+        AdminNotificationStore().addNotification('Profile updated: $fullName updated their profile details', 'profile_edit');
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile updated successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update profile: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -181,8 +215,21 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           dobController: _dobController,
                           mobileController: _mobileController,
                           initialProfileImageBytes: _profileImageBytes,
-                          onImageChanged: (file, bytes) {
+                          onImageChanged: (file, bytes) async {
                             _profileImageBytes = bytes;
+                            if (bytes == null) {
+                              _photoRemoved = true;
+                              final currentPhone = AuthService().currentPhone;
+                              if (currentPhone != null) {
+                                final norm = ProfileStorageHelper.normalizePhone(currentPhone);
+                                await BlobStorage().delete('$norm/avatar');
+                                await BlobStorage().delete('$currentPhone/avatar');
+                                await ProfileStorageHelper.setHasProfilePhoto(currentPhone, false);
+                                UserAvatar.refresh(currentPhone);
+                              }
+                            } else {
+                              _photoRemoved = false;
+                            }
                           },
                           onChanged: () {
                             // Update state if we wanted to validate

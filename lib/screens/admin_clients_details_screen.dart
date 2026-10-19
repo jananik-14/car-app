@@ -13,6 +13,7 @@ import '../utils/profile_storage_helper.dart';
 import '../utils/temp_admin_config.dart';
 import '../utils/blob_storage.dart';
 import '../config/subscription_plans.dart';
+import '../widgets/user_avatar.dart';
 
 class AdminClientsDetailsScreen extends StatefulWidget {
   const AdminClientsDetailsScreen({super.key});
@@ -668,35 +669,28 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: _navy.withValues(alpha: 0.08),
-                    child: Text(
-                      client.name.isNotEmpty ? client.name[0].toUpperCase() : 'C',
-                      style: TextStyle(color: _navy, fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                  ),
+                  UserAvatar(ProfileStorageHelper.normalizePhone(client.phone), client.name, size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Expanded(
-                              child: Text(
-                                client.name,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: _navy,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            Text(
+                              client.name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: _navy,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (client.isBlocked) ...[
-                              const SizedBox(width: 6),
+                            if (client.isBlocked)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
@@ -713,8 +707,6 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                                   ),
                                 ),
                               ),
-                            ],
-                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
@@ -759,9 +751,13 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                       children: [
                         Icon(Icons.email_outlined, size: 14, color: Colors.grey.shade500),
                         const SizedBox(width: 4),
-                        Text(
-                          client.email,
-                          style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                        Flexible(
+                          child: Text(
+                            client.email,
+                            style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -770,14 +766,18 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                     children: [
                       Icon(Icons.card_membership, size: 14, color: client.hasActivePlan ? Colors.green : Colors.grey.shade500),
                       const SizedBox(width: 4),
-                      Text(
-                        client.hasActivePlan
-                            ? '${client.planName} (Exp: ${client.planExpiry})'
-                            : 'No plan',
-                        style: TextStyle(
-                          color: client.hasActivePlan ? Colors.green.shade800 : Colors.grey.shade700,
-                          fontSize: 12,
-                          fontWeight: client.hasActivePlan ? FontWeight.w600 : FontWeight.normal,
+                      Flexible(
+                        child: Text(
+                          client.hasActivePlan
+                              ? '${client.planName} (Exp: ${client.planExpiry})'
+                              : 'No plan',
+                          style: TextStyle(
+                            color: client.hasActivePlan ? Colors.green.shade800 : Colors.grey.shade700,
+                            fontSize: 12,
+                            fontWeight: client.hasActivePlan ? FontWeight.w600 : FontWeight.normal,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -787,9 +787,13 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                     children: [
                       Icon(Icons.calendar_today_outlined, size: 14, color: Colors.grey.shade500),
                       const SizedBox(width: 4),
-                      Text(
-                        'Joined: ${client.joinedDateStr}',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                      Flexible(
+                        child: Text(
+                          'Joined: ${client.joinedDateStr}',
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
@@ -910,56 +914,68 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Detail Header
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: Icon(Icons.arrow_back, color: _navy),
-                  onPressed: () => setState(() => _selectedClientPhone = null),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _toTitleCase(client.name),
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: _navy,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+          Builder(
+            builder: (context) {
+              final isCompact = MediaQuery.sizeOf(context).width < 600;
+              return Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.arrow_back, color: _navy),
+                      onPressed: () => setState(() => _selectedClientPhone = null),
+                    ),
+                    const SizedBox(width: 8),
+                    UserAvatar(ProfileStorageHelper.normalizePhone(client.phone), client.name, size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _toTitleCase(client.name),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: _navy,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '${client.phone}${client.city.isNotEmpty ? ' • ${client.city}' : ''}',
+                            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                      Text(
-                        '${client.phone}${client.city.isNotEmpty ? ' • ${client.city}' : ''}',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                    ),
+                    const SizedBox(width: 8),
+                    // Block / Unblock action button
+                    ElevatedButton.icon(
+                      icon: Icon(
+                        client.isBlocked ? Icons.check_circle_outline : Icons.block,
+                        size: 16,
+                        color: Colors.white,
                       ),
-                    ],
-                  ),
+                      label: Text(
+                        client.isBlocked
+                            ? (isCompact ? 'Unblock' : 'Unblock Client')
+                            : (isCompact ? 'Block' : 'Block Client'),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: client.isBlocked ? Colors.green.shade700 : Colors.red.shade700,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 12, vertical: 10),
+                      ),
+                      onPressed: () => _toggleBlockClient(client),
+                    ),
+                  ],
                 ),
-                // Block / Unblock action button
-                ElevatedButton.icon(
-                  icon: Icon(
-                    client.isBlocked ? Icons.check_circle_outline : Icons.block,
-                    size: 16,
-                    color: Colors.white,
-                  ),
-                  label: Text(
-                    client.isBlocked ? 'Unblock Client' : 'Block Client',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: client.isBlocked ? Colors.green.shade700 : Colors.red.shade700,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  ),
-                  onPressed: () => _toggleBlockClient(client),
-                ),
-              ],
-            ),
+              );
+            },
           ),
           const Divider(height: 1, color: Color(0xFFEEEEEE)),
 
@@ -974,6 +990,12 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                   icon: Icons.person_outline,
                   child: Column(
                     children: [
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16.0),
+                          child: UserAvatar(ProfileStorageHelper.normalizePhone(client.phone), client.name, size: 64),
+                        ),
+                      ),
                       _buildDetailRow('Full Name', client.name),
                       _buildDetailRow('Phone Number', client.phone),
                       _buildDetailRow('Email Address', client.email.isNotEmpty ? client.email : '-'),
@@ -1009,7 +1031,11 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              alignment: WrapAlignment.spaceBetween,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1026,7 +1052,6 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                                     ),
                                   ),
                                 ),
-                                const Spacer(),
                                 OutlinedButton.icon(
                                   icon: const Icon(Icons.fullscreen, size: 16),
                                   label: const Text('View Full Document'),
@@ -1218,9 +1243,13 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
             children: [
               Icon(icon, size: 18, color: _navy),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _navy),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: _navy),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -1238,9 +1267,10 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 140,
+            width: 115,
             child: Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               value,
@@ -1328,7 +1358,7 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
       itemBuilder: (context, index) {
         final session = clientLogins[index];
         final name = _toTitleCase(_s(session['name'], 'Client'));
-        final phone = _s(session['phone']);
+        final phone = ProfileStorageHelper.normalizePhone(_s(session['phone']));
         final device = _s(session['device'], 'Web');
 
         // Parse login time
@@ -1356,6 +1386,8 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
                   shape: BoxShape.circle,
                 ),
               ),
+              const SizedBox(width: 12),
+              UserAvatar(ProfileStorageHelper.normalizePhone(phone), name, size: 36),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

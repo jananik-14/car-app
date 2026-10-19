@@ -21,6 +21,7 @@ import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_navigation_drawer.dart';
 import '../widgets/listing_image.dart';
 import '../widgets/responsive_nav_scaffold.dart';
+import '../widgets/user_avatar.dart';
 
 enum LotStatus { live, sold, endedNoBids, cancelled }
 
@@ -1454,17 +1455,28 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
                       ),
                       // Seller
                       DataCell(
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
+                            UserAvatar(
+                              ProfileStorageHelper.normalizePhone(_s(lot['sellerPhone'] ?? lot['phone'])),
                               _s(lot['sellerName'] ?? lot['name'], 'Seller'),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              size: 26,
                             ),
-                            Text(
-                              _s(lot['sellerPhone'] ?? lot['phone']),
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  _s(lot['sellerName'] ?? lot['name'], 'Seller'),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  _s(lot['sellerPhone'] ?? lot['phone']),
+                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -1504,17 +1516,28 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
                       // Leading bidder
                       DataCell(
                         leading != null
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
+                                  UserAvatar(
+                                    ProfileStorageHelper.normalizePhone(_s(leading['bidderPhone'] ?? leading['bidderUsername'])),
                                     _s(leading['bidderName'], 'Bidder'),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                    size: 26,
                                   ),
-                                  Text(
-                                    _s(leading['bidderPhone'] ?? leading['bidderUsername']),
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        _s(leading['bidderName'], 'Bidder'),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                      ),
+                                      Text(
+                                        _s(leading['bidderPhone'] ?? leading['bidderUsername']),
+                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               )
@@ -1674,9 +1697,23 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Seller: ${_s(lot['sellerName'] ?? lot['name'], 'Seller')} • ${_s(lot['sellerPhone'] ?? lot['phone'])}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    Row(
+                      children: [
+                        UserAvatar(
+                          ProfileStorageHelper.normalizePhone(_s(lot['sellerPhone'] ?? lot['phone'])),
+                          _s(lot['sellerName'] ?? lot['name'], 'Seller'),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            'Seller: ${_s(lot['sellerName'] ?? lot['name'], 'Seller')} • ${_s(lot['sellerPhone'] ?? lot['phone'])}',
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1981,17 +2018,28 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
                               ),
                             ),
                             DataCell(
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
+                                  UserAvatar(
+                                    ProfileStorageHelper.normalizePhone(_s(bid['bidderPhone'] ?? bid['bidderUsername'] ?? bid['phone'])),
                                     _s(bid['bidderName'], 'Bidder'),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                    size: 26,
                                   ),
-                                  Text(
-                                    _s(bid['bidderPhone'] ?? bid['bidderUsername'] ?? bid['phone']),
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        _s(bid['bidderName'], 'Bidder'),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                      ),
+                                      Text(
+                                        _s(bid['bidderPhone'] ?? bid['bidderUsername'] ?? bid['phone']),
+                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -2166,7 +2214,14 @@ class _AdminBiddingScreenState extends State<AdminBiddingScreen> {
                         return DataRow(
                           cells: [
                             DataCell(
-                              Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  UserAvatar(ProfileStorageHelper.normalizePhone(b.phone), b.name, size: 26),
+                                  const SizedBox(width: 8),
+                                  Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                ],
+                              ),
                             ),
                             DataCell(
                               Text(b.phone, style: const TextStyle(fontSize: 12)),

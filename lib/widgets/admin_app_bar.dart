@@ -11,6 +11,7 @@ import '../utils/admin_navigation_helper.dart';
 import '../utils/local_listings_store.dart';
 import '../utils/logout_helper.dart';
 import '../utils/profile_storage_helper.dart';
+import '../widgets/user_avatar.dart';
 
 class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
@@ -120,23 +121,10 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
       Builder(
         builder: (avatarContext) => GestureDetector(
           onTap: () => _openProfileMenu(avatarContext),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: navyColor,
-              shape: BoxShape.circle,
-            ),
-            child: const Center(
-              child: Text(
-                'AD',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
+          child: UserAvatar(
+            ProfileStorageHelper.normalizePhone(AuthService().currentPhone ?? kDevAdminPhone),
+            'Admin',
+            size: 32,
           ),
         ),
       ),
@@ -215,15 +203,15 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: navyColor,
-                    child: Text('AD', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  UserAvatar(
+                    ProfileStorageHelper.normalizePhone(phone),
+                    'Admin',
+                    size: 28,
                   ),
-                  SizedBox(width: 8),
-                  Text(
+                  const SizedBox(width: 8),
+                  const Text(
                     'Admin',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: navyColor),
                   ),
@@ -514,10 +502,7 @@ class _AdminSearchDialogState extends State<_AdminSearchDialog> {
                                       _buildGroupHeader('Clients', clientResults.length, Icons.people_outline),
                                       for (final c in clientResults)
                                         ListTile(
-                                          leading: CircleAvatar(
-                                            backgroundColor: const Color(0xFF001128).withValues(alpha: 0.08),
-                                            child: const Icon(Icons.person, color: Color(0xFF001128), size: 20),
-                                          ),
+                                          leading: UserAvatar(ProfileStorageHelper.normalizePhone(c['phone'] ?? ''), c['name'], size: 36),
                                           title: Text(c['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                                           subtitle: Text(
                                             [c['phone'] ?? '', if ((c['city'] ?? '').isNotEmpty) c['city']!].join(' • '),

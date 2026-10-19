@@ -20,6 +20,7 @@ import '../services/share_service.dart';
 import '../services/client_notification_store.dart';
 import '../services/admin_clients_store.dart';
 import '../config/app_config.dart';
+import '../widgets/user_avatar.dart';
 import '../utils/web_download_helper.dart'
     if (dart.library.html) '../utils/web_download_helper_web.dart';
 
@@ -1470,25 +1471,36 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
 
                         // Seller
                         DataCell(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
+                              UserAvatar(
+                                ProfileStorageHelper.normalizePhone(_s(item['sellerPhone'] ?? item['phone'])),
                                 _s(item['sellerName'] ?? item['name'], 'Seller'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                size: 28,
                               ),
-                              Text(
-                                _s(item['sellerPhone'] ?? item['phone']),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey.shade600,
-                                ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _s(item['sellerName'] ?? item['name'], 'Seller'),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    _s(item['sellerPhone'] ?? item['phone']),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -1899,18 +1911,35 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
                                   style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Name: ${_s(item['sellerName'] ?? item['name'], 'N/A')}',
-                                style: const TextStyle(fontSize: 12),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                'Phone: ${_s(item['sellerPhone'] ?? item['phone'], 'N/A')}',
-                                style: const TextStyle(fontSize: 12),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  UserAvatar(
+                                    ProfileStorageHelper.normalizePhone(_s(item['sellerPhone'] ?? item['phone'])),
+                                    _s(item['sellerName'] ?? item['name'], 'Seller'),
+                                    size: 32,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Name: ${_s(item['sellerName'] ?? item['name'], 'N/A')}',
+                                          style: const TextStyle(fontSize: 12),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          'Phone: ${_s(item['sellerPhone'] ?? item['phone'], 'N/A')}',
+                                          style: const TextStyle(fontSize: 12),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -2242,24 +2271,31 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
         final amount = _i(b['amount'] ?? b['bidAmount'] ?? b['price']);
         final bidderName = _s(b['bidderName'] ?? b['name'], 'Bidder');
         final bidderPhone =
-            _s(b['bidderPhone'] ?? b['bidderUsername'] ?? b['phone']);
+            ProfileStorageHelper.normalizePhone(_s(b['bidderPhone'] ?? b['bidderUsername'] ?? b['phone']));
         final bidTime =
             _formatPostedDate(b['time'] ?? b['timestamp'] ?? b['date']);
 
         return ListTile(
           dense: true,
           contentPadding: EdgeInsets.zero,
-          leading: CircleAvatar(
-            radius: 13,
-            backgroundColor: i == 0 ? _green : Colors.grey.shade300,
-            child: Text(
-              '${i + 1}',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: i == 0 ? Colors.white : Colors.black87,
+          leading: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 11,
+                backgroundColor: i == 0 ? _green : Colors.grey.shade300,
+                child: Text(
+                  '${i + 1}',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: i == 0 ? Colors.white : Colors.black87,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 6),
+              UserAvatar(ProfileStorageHelper.normalizePhone(bidderPhone), bidderName, size: 24),
+            ],
           ),
           title: Text('$bidderName (${_formatPrice(amount)})',
               style:

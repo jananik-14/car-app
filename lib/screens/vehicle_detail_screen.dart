@@ -13,6 +13,7 @@ import '../services/subscription_store.dart';
 import '../utils/profile_storage_helper.dart';
 import '../services/auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../widgets/user_avatar.dart';
 
 enum BidValidationState { empty, valid, invalid }
 
@@ -446,13 +447,9 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
             icon: const Icon(Icons.share, color: Colors.black),
             onPressed: _shareVehicle,
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              backgroundColor: Color(0xFF001128),
-              radius: 16,
-              child: Icon(Icons.person, color: Colors.white, size: 20),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: UserAvatar(AuthService().currentPhone, null, size: 32),
           ),
         ],
       ),

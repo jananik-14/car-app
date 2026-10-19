@@ -43,4 +43,22 @@ class ProfileStorageHelper {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('${fieldKey}_${normalizePhone(phone)}');
   }
+
+  static Future<void> setHasProfilePhoto(String phone, bool hasPhoto) async {
+    final prefs = await SharedPreferences.getInstance();
+    final norm = normalizePhone(phone);
+    if (hasPhoto) {
+      await prefs.setBool('profile_photo_$norm', true);
+      await prefs.setBool('profile_photo_$phone', true);
+    } else {
+      await prefs.remove('profile_photo_$norm');
+      await prefs.remove('profile_photo_$phone');
+    }
+  }
+
+  static Future<bool> hasProfilePhoto(String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    final norm = normalizePhone(phone);
+    return prefs.getBool('profile_photo_$norm') ?? prefs.getBool('profile_photo_$phone') ?? false;
+  }
 }

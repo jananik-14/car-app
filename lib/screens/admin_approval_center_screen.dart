@@ -18,6 +18,7 @@ import '../widgets/listing_image.dart';
 import '../services/listing_document_service.dart';
 import '../services/share_service.dart';
 import '../utils/local_listings_store.dart';
+import '../widgets/user_avatar.dart';
 import '../utils/blob_storage.dart';
 import '../services/subscription_store.dart';
 import '../services/client_notification_store.dart';
@@ -1088,7 +1089,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     final id = _s(item['id']);
     final vehicleTitle = _s(item['vehicle'] ?? item['title'], 'Vehicle');
     final buyerName = _s(item['buyerName'] ?? item['buyer'], 'Buyer');
-    final buyerPhone = _s(item['buyerPhone'] ?? item['phone']);
+    final buyerPhone = ProfileStorageHelper.normalizePhone(_s(item['buyerPhone'] ?? item['phone']));
     final amount = _i(item['amount']);
     final typeRaw = _s(item['type'], 'TOKEN');
     final type = typeRaw.toUpperCase();
@@ -1125,10 +1126,18 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Buyer: $buyerName ($buyerPhone) • Type: $type',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              UserAvatar(buyerPhone, buyerName, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Buyer: $buyerName ($buyerPhone) • Type: $type',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+              ),
+            ],
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
@@ -1510,7 +1519,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     return 'Recently';
   }
 
-  Widget _buildDetailField(String label, String value, {Color? valueColor}) {
+  Widget _buildDetailField(String label, String value, {Color? valueColor, Widget? leading}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1527,15 +1536,26 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
-        Text(
-          value.isEmpty ? '—' : value,
-          style: TextStyle(
-            color: valueColor ?? _navy,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[
+              leading,
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                value.isEmpty ? '—' : value,
+                style: TextStyle(
+                  color: valueColor ?? _navy,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -2304,7 +2324,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     final durationDisplay = '${_s(item['durationHours'] ?? item['duration'], '48')} Hours';
 
     final sellerName = _s(item['sellerName'], 'Unknown');
-    final sellerPhone = _s(item['sellerPhone'] ?? item['phone'], '');
+    final sellerPhone = ProfileStorageHelper.normalizePhone(_s(item['sellerPhone'] ?? item['phone'], ''));
     final sellerDisplay = sellerPhone.isNotEmpty ? '$sellerName • $sellerPhone' : sellerName;
 
     final city = _s(item['city']);
@@ -2448,7 +2468,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
                           const SizedBox(height: 8),
                           _buildDetailField('Auction Duration', durationDisplay),
                           const SizedBox(height: 8),
-                          _buildDetailField('Seller', sellerDisplay),
+                          _buildDetailField('Seller', sellerDisplay, leading: UserAvatar(sellerPhone, sellerName, size: 18)),
                           const SizedBox(height: 8),
                           _buildDetailField('City / State', locationDisplay),
                           const SizedBox(height: 8),
@@ -2545,7 +2565,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildDetailField('Seller', sellerDisplay),
+                                    _buildDetailField('Seller', sellerDisplay, leading: UserAvatar(sellerPhone, sellerName, size: 18)),
                                     const SizedBox(height: 8),
                                     _buildDetailField('Submitted', submittedDisplay),
                                   ],
@@ -2674,7 +2694,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     final durationDisplay = '${_s(item['durationHours'] ?? item['duration'], '48')} Hours';
 
     final sellerName = _s(item['sellerName'], 'Unknown');
-    final sellerPhone = _s(item['sellerPhone'] ?? item['phone'], '');
+    final sellerPhone = ProfileStorageHelper.normalizePhone(_s(item['sellerPhone'] ?? item['phone'], ''));
     final sellerDisplay = sellerPhone.isNotEmpty ? '$sellerName • $sellerPhone' : sellerName;
 
     final city = _s(item['city']);
@@ -2780,13 +2800,21 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          '$priceDisplay • Reg: $regNo • $sellerDisplay',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade700,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Row(
+                          children: [
+                            UserAvatar(sellerPhone, sellerName, size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '$priceDisplay • Reg: $regNo • $sellerDisplay',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -2858,7 +2886,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     final regNo = _s(item['registrationNumber'] ?? item['regNo'], 'Not provided');
     final priceDisplay = _formatPrice(item['price']);
     final sellerName = _s(item['sellerName'], 'Unknown');
-    final sellerPhone = _s(item['sellerPhone'] ?? item['phone'], '');
+    final sellerPhone = ProfileStorageHelper.normalizePhone(_s(item['sellerPhone'] ?? item['phone'], ''));
     final sellerDisplay = sellerPhone.isNotEmpty ? '$sellerName • $sellerPhone' : sellerName;
 
     final reason = _s(item['rejectReason'] ?? item['reason'], 'No reason specified');
@@ -2945,13 +2973,21 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          '$priceDisplay • Reg: $regNo • $sellerDisplay',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade700,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Row(
+                          children: [
+                            UserAvatar(sellerPhone, sellerName, size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '$priceDisplay • Reg: $regNo • $sellerDisplay',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -3423,7 +3459,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
   }
 
   Widget _buildSubscriptionCard(Map<String, dynamic> item, SubState subState) {
-    final phone = _s(item['phone'] ?? item['clientPhone']);
+    final phone = ProfileStorageHelper.normalizePhone(_s(item['phone'] ?? item['clientPhone']));
     final clientName = _s(
       item['clientName'] ??
           item['businessName'] ??
@@ -3454,24 +3490,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: _navy,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    clientName.isNotEmpty ? clientName[0].toUpperCase() : 'C',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-              ),
+              UserAvatar(phone, clientName, size: 42),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

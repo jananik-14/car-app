@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
+import 'user_avatar.dart';
 
 class ProfileFormFields extends StatefulWidget {
   final TextEditingController nameController;
@@ -72,6 +73,16 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant ProfileFormFields oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialProfileImageBytes != widget.initialProfileImageBytes) {
+      setState(() {
+        _profileImageBytes = widget.initialProfileImageBytes;
+      });
+    }
+  }
+
   void _updateDobController() {
     if (selectedDay != null && selectedMonth != null && selectedYear != null) {
       final date = DateTime(selectedYear!, selectedMonth!, selectedDay!);
@@ -96,15 +107,68 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
   }
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      final bytes = await pickedFile.readAsBytes();
-      setState(() {
-        _profileImageBytes = bytes;
-      });
-      widget.onImageChanged(pickedFile, bytes);
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      if (pickedFile != null) {
+        final name = pickedFile.name.toLowerCase();
+        final mime = pickedFile.mimeType?.toLowerCase() ?? '';
+        final isJpg = name.endsWith('.jpg') || name.endsWith('.jpeg') || mime == 'image/jpeg';
+        final isPng = name.endsWith('.png') || mime == 'image/png';
+        if (!isJpg && !isPng) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Only JPG and PNG images are allowed.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          return;
+        }
+
+        final bytes = await pickedFile.readAsBytes();
+        if (bytes.lengthInBytes > 2 * 1024 * 1024) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Image size must be less than 2MB.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          return;
+        }
+
+        setState(() {
+          _profileImageBytes = bytes;
+        });
+        widget.onImageChanged(pickedFile, bytes);
+        widget.onChanged();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to pick image: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
+  }
+
+  void _removePhoto() {
+    setState(() {
+      _profileImageBytes = null;
+    });
+    widget.onImageChanged(null, null);
+    widget.onChanged();
   }
 
   @override
@@ -130,32 +194,53 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
   }
 
   Widget _buildProfilePhoto() {
-    return Stack(
-      alignment: Alignment.bottomRight,
+    return Column(
       children: [
-        CircleAvatar(
-          radius: 50,
-          backgroundColor: Colors.grey.shade200,
-          backgroundImage: _profileImageBytes != null ? MemoryImage(_profileImageBytes!) : null,
-          child: _profileImageBytes == null
-              ? Icon(Icons.person, size: 50, color: Colors.grey.shade400)
-              : null,
-        ),
-        GestureDetector(
-          onTap: _pickImage,
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: AppColors.secondaryContainer,
-              shape: BoxShape.circle,
+        Stack(
+          alignment: Alignment.bottomRight,
+          children: [
+            _profileImageBytes != null
+                ? ClipOval(
+                    child: Image.memory(
+                      _profileImageBytes!,
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : UserAvatar(
+                    widget.mobileController?.text,
+                    widget.nameController.text.isNotEmpty ? widget.nameController.text : null,
+                    size: 100,
+                  ),
+            GestureDetector(
+              onTap: _pickImage,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: AppColors.secondaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.camera_alt,
+                  size: 20,
+                  color: Colors.white,
+                ),
+              ),
             ),
-            child: const Icon(
-              Icons.camera_alt,
-              size: 20,
-              color: Colors.white,
+          ],
+        ),
+        if (_profileImageBytes != null) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: _removePhoto,
+            icon: const Icon(Icons.delete_outline, size: 16, color: Colors.red),
+            label: const Text(
+              'Remove photo',
+              style: TextStyle(color: Colors.red, fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

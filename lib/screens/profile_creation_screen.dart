@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../utils/profile_storage_helper.dart';
@@ -10,6 +9,7 @@ import '../widgets/profile_form_fields.dart';
 import '../widgets/kyc_upload_field.dart';
 import '../services/auth_service.dart';
 import '../utils/blob_storage.dart';
+import '../widgets/user_avatar.dart';
 class ProfileCreationScreen extends StatefulWidget {
   const ProfileCreationScreen({super.key});
 
@@ -23,7 +23,6 @@ class _ProfileCreationScreenState extends State<ProfileCreationScreen> {
   final TextEditingController _cityController = TextEditingController();
   final TextEditingController _dobController = TextEditingController();
   
-  XFile? _profileImage;
   Uint8List? _profileImageBytes;
   String? _kycFileName;
   Uint8List? _kycDocumentBytes;
@@ -74,15 +73,22 @@ class _ProfileCreationScreenState extends State<ProfileCreationScreen> {
     final phone = AuthService().currentPhone;
     if (phone == null) return; // Fallback, shouldn't happen
 
+    final normPhone = ProfileStorageHelper.normalizePhone(phone);
     await ProfileStorageHelper.saveProfileField(phone, 'user_name', _nameController.text.trim());
     await ProfileStorageHelper.saveProfileField(phone, 'user_email', _emailController.text.trim());
     await ProfileStorageHelper.saveProfileField(phone, 'user_city', _cityController.text.trim());
     await ProfileStorageHelper.saveProfileField(phone, 'user_dob', _dobController.text.trim());
     // Profile completion is now evaluated dynamically based on fields and KYC
     
+    final blob = BlobStorage();
+    if (_profileImageBytes != null) {
+      await blob.put('$normPhone/avatar', _profileImageBytes!);
+      await ProfileStorageHelper.setHasProfilePhoto(phone, true);
+      UserAvatar.refresh(phone);
+    }
+
     if (_kycDocumentBytes != null) {
       final prefs = await SharedPreferences.getInstance();
-      final blob = BlobStorage();
       await blob.put('$phone/kyc', _kycDocumentBytes!);
       await prefs.setBool('kyc_uploaded_$phone', true);
       if (_kycFileName != null) {
@@ -156,7 +162,6 @@ class _ProfileCreationScreenState extends State<ProfileCreationScreen> {
                 cityController: _cityController,
                 dobController: _dobController,
                 onImageChanged: (file, bytes) {
-                  _profileImage = file;
                   _profileImageBytes = bytes;
                 },
                 onChanged: _validateForm,

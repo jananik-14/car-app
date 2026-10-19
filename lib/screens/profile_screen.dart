@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +8,7 @@ import '../services/subscription_store.dart';
 import '../utils/profile_storage_helper.dart';
 import '../utils/blob_storage.dart';
 import '../widgets/responsive_nav_scaffold.dart';
+import '../widgets/user_avatar.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -24,7 +24,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _email = '';
   String _city = '';
   bool _isKycVerified = false;
-  Uint8List? _avatarBytes;
 
   @override
   void initState() {
@@ -51,7 +50,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final blob = BlobStorage();
     final kycBlob = await blob.get('$phone/kyc');
-    final avatarBlob = await blob.get('$phone/avatar');
 
     final bool kycComplete = hasKycPref || (kycBlob != null);
 
@@ -62,7 +60,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _email = email.isNotEmpty ? email : 'Not provided';
         _city = city.isNotEmpty ? city : 'Not provided';
         _isKycVerified = kycComplete;
-        _avatarBytes = avatarBlob;
         _isLoading = false;
       });
     }
@@ -177,8 +174,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildUserInfoCard() {
-    final String initial = _name.isNotEmpty ? _name.trim()[0].toUpperCase() : 'U';
-
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
@@ -200,35 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Avatar
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.primary,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: _avatarBytes != null
-                      ? Image.memory(_avatarBytes!, fit: BoxFit.cover)
-                      : Center(
-                          child: Text(
-                            initial,
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                ),
-              ),
+              UserAvatar(_phone, _name, size: 68),
               const SizedBox(width: 16),
 
               // Name & KYC Status Badge
