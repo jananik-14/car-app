@@ -8,6 +8,7 @@ class ListingImage extends StatefulWidget {
   final double? height;
   final double? width;
   final BoxFit fit;
+  final bool excludeRc;
 
   const ListingImage({
     super.key,
@@ -16,6 +17,7 @@ class ListingImage extends StatefulWidget {
     this.height,
     this.width,
     this.fit = BoxFit.cover,
+    this.excludeRc = false,
   });
 
   @override
@@ -61,11 +63,22 @@ class _ListingImageState extends State<ListingImage> {
       return;
     }
 
+    if (widget.excludeRc && widget.index == 5) {
+      if (mounted) {
+        setState(() {
+          _imageBytes = null;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
+
     final blobStorage = BlobStorage();
     Uint8List? bytes = await blobStorage.get(targetKey);
 
     if (bytes == null && widget.index == 0) {
-      for (int i = 1; i <= 5; i++) {
+      final maxFallback = widget.excludeRc ? 4 : 5;
+      for (int i = 1; i <= maxFallback; i++) {
         bytes = await blobStorage.get('$baseKey/photo_$i');
         if (bytes != null) break;
       }

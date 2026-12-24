@@ -180,71 +180,62 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     setState(() {}); // Trigger rebuild to update validation colors
   }
 
+  void _showSubscriptionRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.lock_outline, color: orange),
+            const SizedBox(width: 8),
+            const Text(
+              'Subscription Required',
+              style: TextStyle(
+                color: Color(0xFF001128),
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Please subscribe to a plan to participate in live auctions.',
+          style: TextStyle(fontSize: 15, color: Color(0xFF334155)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.push('/subscription');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: orange,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              'Subscribe Now',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _checkSubscriptionAndProceed(VoidCallback onProceed) {
     final store = SubscriptionStore();
     if (store.isActive) {
       onProceed();
     } else {
-      _showSubscriptionRequiredSheet(store.isPending);
+      _showSubscriptionRequiredDialog();
     }
-  }
-
-  void _showSubscriptionRequiredSheet(bool isPending) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.lock_outline, size: 48, color: Color(0xFFFB7800)),
-            const SizedBox(height: 16),
-            const Text('Subscription required',
-                style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF001128))),
-            const SizedBox(height: 8),
-            Text(
-              isPending
-                  ? 'Your subscription is pending approval.'
-                  : 'Subscribe to place bids on live auctions',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.push('/subscription');
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFB7800),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text('View Plans',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel',
-                  style: TextStyle(color: Colors.grey, fontSize: 16)),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   // Map<String, dynamic> get _vehicleData => ... removed, defined above
@@ -707,18 +698,21 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   // Current Bid Card
                   if (bidsPlaced == 0)
                     Container(
-                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        border: Border(
-                          left: BorderSide(color: orange, width: 4),
-                          top: BorderSide(color: Colors.grey.shade300),
-                          right: BorderSide(color: Colors.grey.shade300),
-                          bottom: BorderSide(color: Colors.grey.shade300),
-                        ),
+                        border: Border.all(color: Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Column(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(color: orange, width: 4),
+                            ),
+                          ),
+                          child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
@@ -781,6 +775,8 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                             ],
                           ),
                         ],
+                      ),
+                      ),
                       ),
                     )
                   else
@@ -1008,12 +1004,18 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                           const SizedBox(height: 32),
         
                           // Place Bid Button
-                          SizedBox(
-                            width: double.infinity,
-                            height: 56,
-                            child: ElevatedButton(
-                              onPressed: (bidState == BidValidationState.valid)
-                                  ? () {
+                          ListenableBuilder(
+                            listenable: SubscriptionStore(),
+                            builder: (context, _) {
+                              final isSubscribed = SubscriptionStore().isActive;
+                              return SizedBox(
+                                width: double.infinity,
+                                height: 56,
+                                child: ElevatedButton(
+                                  onPressed: !isSubscribed
+                                      ? _showSubscriptionRequiredDialog
+                                      : (bidState == BidValidationState.valid)
+                                          ? () {
                                       _checkSubscriptionAndProceed(() async {
                                         final bidAmount = _offerController.text;
                                         final title = _vehicleData['title'] ?? 'Vehicle';
@@ -1079,26 +1081,28 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                                       });
                                     }
                                   : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: orange,
-                                disabledBackgroundColor: Colors.grey.shade300,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                                elevation: 0,
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.gavel, color: Colors.white),
-                                  SizedBox(width: 8),
-                                  Text('Place Bid',
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold)),
-                                ],
-                              ),
-                            ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: orange,
+                                    disabledBackgroundColor: Colors.grey.shade300,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12)),
+                                    elevation: 0,
+                                  ),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.gavel, color: Colors.white),
+                                      SizedBox(width: 8),
+                                      Text('Place Bid',
+                                          style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       );

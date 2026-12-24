@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/client_notification_store.dart';
+import '../theme/app_theme.dart';
 class AppSidebar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -40,42 +41,32 @@ class AppSidebar extends StatelessWidget {
         final unreadCount = ClientNotificationStore().unreadCountFor(AuthService().currentPhone ?? '');
         return Container(
           width: 180,
+          height: double.infinity,
           color: Colors.white,
-          child: Column(
-            children: [
-          const SizedBox(height: 20),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+          const SizedBox(height: 8),
           Container(
-            width: 100,
-            height: 100,
-            padding: const EdgeInsets.all(12),
+            width: 150,
+            height: 150,
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
+                color: AppColors.outlineVariant.withValues(alpha: 0.6),
+              ),
             ),
-            child: Image.asset(
-              'assets/images/logo.png',
-              fit: BoxFit.contain,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.cover,
+              ),
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Wheels2Drive',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-              color: Color(0xFF001128),
-            ),
-            maxLines: 1,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           const Divider(height: 1, color: Color(0xFFEEEEEE), indent: 12, endIndent: 12),
           const SizedBox(height: 12),
           for (int i = 0; i < items.length; i++)
@@ -135,6 +126,7 @@ class AppSidebar extends StatelessWidget {
             ),
         ],
       ),
+          ),
     );
       }
     );

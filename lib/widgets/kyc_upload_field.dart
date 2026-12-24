@@ -7,12 +7,14 @@ class KycUploadField extends StatefulWidget {
   final String? initialFileName;
   final Uint8List? initialDocumentBytes;
   final void Function(String? fileName, Uint8List? bytes) onChanged;
+  final String? errorText;
 
   const KycUploadField({
     super.key,
     this.initialFileName,
     this.initialDocumentBytes,
     required this.onChanged,
+    this.errorText,
   });
 
   @override
@@ -75,12 +77,14 @@ class _KycUploadFieldState extends State<KycUploadField> {
       children: [
         const Row(
           children: [
-            Text(
-              'KYC Verification *',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+            Flexible(
+              child: Text(
+                'KYC Verification *',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             SizedBox(width: 8),
@@ -112,8 +116,10 @@ class _KycUploadFieldState extends State<KycUploadField> {
               color: Colors.grey.shade100,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: Colors.grey.shade300,
-                width: 1,
+                color: (widget.errorText != null && widget.errorText!.isNotEmpty)
+                    ? Colors.red.shade400
+                    : Colors.grey.shade300,
+                width: (widget.errorText != null && widget.errorText!.isNotEmpty) ? 1.5 : 1,
               ),
             ),
             child: _isUploaded
@@ -245,6 +251,18 @@ class _KycUploadFieldState extends State<KycUploadField> {
                   ),
           ),
         ),
+        if (widget.errorText != null && widget.errorText!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6.0, left: 4.0),
+            child: Text(
+              widget.errorText!,
+              style: TextStyle(
+                color: Colors.red.shade700,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
       ],
     );
   }

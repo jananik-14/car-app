@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
 import '../widgets/responsive_layout_wrapper.dart';
 import '../services/auth_service.dart';
+import '../utils/profile_storage_helper.dart';
 
 class TermsConditionsScreen extends StatefulWidget {
   const TermsConditionsScreen({super.key});
@@ -32,7 +33,11 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
             ),
             child: IconButton(
               icon: const Icon(Icons.arrow_back, color: AppColors.primary, size: 20),
-              onPressed: () => context.pop(),
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                }
+              },
             ),
           ),
           const Column(
@@ -371,10 +376,13 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
         children: [
           ElevatedButton(
             onPressed: _isAccepted
-                ? () {
-                    print('AUTH DEBUG: terms accepted, loggedIn=${AuthService().isLoggedIn}');
-                    // Proceed to next screen
-                    context.push('/browse');
+                ? () async {
+                    final phone = AuthService().currentPhone;
+                    if (phone != null && phone.isNotEmpty) {
+                      await ProfileStorageHelper.setTermsAccepted(phone, true);
+                    }
+                    if (!context.mounted) return;
+                    context.go('/browse');
                   }
                 : null,
             style: ElevatedButton.styleFrom(

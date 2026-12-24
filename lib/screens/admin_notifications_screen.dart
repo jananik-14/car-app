@@ -133,6 +133,83 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     return '${diff.inDays} days ago';
   }
 
+  String? _extractRegisteredName(AdminNotificationItem item) {
+    if (item.type.toLowerCase() != 'client') return null;
+    const prefix = 'New client registered: ';
+    if (!item.title.startsWith(prefix)) return null;
+    final name = item.title.substring(prefix.length).trim();
+    return name.isNotEmpty ? name : null;
+  }
+
+  String? _extractLoginName(AdminNotificationItem item) {
+    if (item.type.toLowerCase() != 'login') return null;
+    const prefix = 'Client login: ';
+    const suffix = ' logged in';
+    if (!item.title.startsWith(prefix) || !item.title.endsWith(suffix)) return null;
+    final name = item.title.substring(prefix.length, item.title.length - suffix.length).trim();
+    return name.isNotEmpty ? name : null;
+  }
+
+  List<_DisplayNotificationEntry> _buildDisplayEntries(List<AdminNotificationItem> notifications) {
+    final pairedIndices = <int>{};
+    final entries = <_DisplayNotificationEntry>[];
+
+    for (int i = 0; i < notifications.length; i++) {
+      if (pairedIndices.contains(i)) continue;
+      final item = notifications[i];
+      final regName = _extractRegisteredName(item);
+
+      if (regName != null) {
+        int? matchIdx;
+        for (int j = 0; j < notifications.length; j++) {
+          if (i == j || pairedIndices.contains(j)) continue;
+          final loginItem = notifications[j];
+          final loginName = _extractLoginName(loginItem);
+          if (loginName == null) continue;
+
+          final sameName = loginName.toLowerCase() == regName.toLowerCase();
+          final isPhoneNearReg = RegExp(r'^\+?\d{10,13}$').hasMatch(loginName) &&
+              item.timestamp.difference(loginItem.timestamp).inMinutes.abs() <= 15;
+
+          if (sameName || isPhoneNearReg) {
+            matchIdx = j;
+            break;
+          }
+        }
+
+        if (matchIdx != null) {
+          pairedIndices.add(i);
+          pairedIndices.add(matchIdx);
+          final loginItem = notifications[matchIdx];
+          final regTime = _formatTime(item.timestamp);
+          final loginTime = _formatTime(loginItem.timestamp);
+          final timeText = regTime == loginTime
+              ? regTime
+              : 'Registered: $regTime • Login: $loginTime';
+
+          entries.add(_DisplayNotificationEntry(
+            primary: item,
+            title: 'Client Activity: $regName',
+            subtitle: 'New client registered and logged in',
+            timeText: timeText,
+            isUnread: !item.isRead || !loginItem.isRead,
+          ));
+          continue;
+        }
+      }
+
+      entries.add(_DisplayNotificationEntry(
+        primary: item,
+        title: item.title,
+        subtitle: null,
+        timeText: _formatTime(item.timestamp),
+        isUnread: !item.isRead,
+      ));
+    }
+
+    return entries;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ResponsiveNavScaffold(
@@ -165,12 +242,16 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       padding: const EdgeInsets.all(16.0),
       child: Row(
         children: [
-          Text(
-            'Admin Notifications',
-            style: TextStyle(
-              color: _navy,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
+          Flexible(
+            child: Text(
+              'Admin Notifications',
+              style: TextStyle(
+                color: _navy,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 12),
@@ -196,6 +277,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   }
 
   Widget _buildListContent(List<AdminNotificationItem> notifications) {
+    final entries = _buildDisplayEntries(notifications);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Material(
@@ -203,10 +285,11 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
       child: ListView.separated(
-        itemCount: notifications.length,
+        itemCount: entries.length,
         separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFEEEEEE)),
         itemBuilder: (context, index) {
-          final notification = notifications[index];
+          final entry = entries[index];
+          final notification = entry.primary;
           final color = _colorForType(notification.type);
           
           return ListTile(
@@ -216,24 +299,40 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
               child: Icon(_iconForType(notification.type), color: color),
             ),
             title: Text(
-              notification.title,
+              entry.title,
               style: TextStyle(
-                fontWeight: notification.isRead ? FontWeight.normal : FontWeight.bold,
+                fontWeight: entry.isUnread ? FontWeight.bold : FontWeight.w600,
                 color: _navy,
                 fontSize: 14,
               ),
             ),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 4.0),
-              child: Text(
-                _formatTime(notification.timestamp),
-                style: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontSize: 12,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (entry.subtitle != null) ...[
+                    Text(
+                      entry.subtitle!,
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
+                  Text(
+                    entry.timeText,
+                    style: TextStyle(
+                      color: Colors.grey.shade500,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
-            trailing: !notification.isRead
+            trailing: entry.isUnread
                 ? Container(
                     width: 8,
                     height: 8,
@@ -251,4 +350,20 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       ),
     ));
   }
+}
+
+class _DisplayNotificationEntry {
+  final AdminNotificationItem primary;
+  final String title;
+  final String? subtitle;
+  final String timeText;
+  final bool isUnread;
+
+  const _DisplayNotificationEntry({
+    required this.primary,
+    required this.title,
+    required this.subtitle,
+    required this.timeText,
+    required this.isUnread,
+  });
 }

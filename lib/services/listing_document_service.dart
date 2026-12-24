@@ -73,6 +73,10 @@ class ListingDocumentService {
             _buildSectionTitle('Step 1: Vehicle Category'),
             _buildInfoTable([
               ['Title', displayVal(listing['title'])],
+              ['Brand', displayVal(listing['brand'])],
+              ['Model', displayVal(listing['model'])],
+              ['Variant', displayVal(listing['variant'])],
+              ['Manufacturing Year', displayVal(listing['year'])],
               ['Vehicle Type', displayVal(listing['vehicleType'])],
               ['Fuel Type', displayVal(listing['fuelType'])],
               ['Transmission', displayVal(listing['transmission'])],
@@ -81,7 +85,10 @@ class ListingDocumentService {
             // Step 2: Vehicle Identity
             _buildSectionTitle('Step 2: Vehicle Identity'),
             _buildInfoTable([
-              ['Registration No.', displayVal(listing['registrationNumber'])],
+              ['Registration No.', displayVal(listing['registrationNumber'] ?? listing['regNo'])],
+              ['City', displayVal(listing['city'])],
+              ['State', displayVal(listing['state'])],
+              ['Location', displayVal(listing['location'])],
             ]),
 
             // Step 3: Vehicle Health & Records

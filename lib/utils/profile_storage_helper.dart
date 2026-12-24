@@ -61,4 +61,16 @@ class ProfileStorageHelper {
     final norm = normalizePhone(phone);
     return prefs.getBool('profile_photo_$norm') ?? prefs.getBool('profile_photo_$phone') ?? false;
   }
+
+  static Future<void> setTermsAccepted(String phone, bool accepted) async {
+    final prefs = await SharedPreferences.getInstance();
+    final norm = normalizePhone(phone);
+    await prefs.setBool('terms_accepted_$norm', accepted);
+  }
+
+  static Future<bool> isTermsAccepted(String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    final norm = normalizePhone(phone);
+    return prefs.getBool('terms_accepted_$norm') ?? false;
+  }
 }

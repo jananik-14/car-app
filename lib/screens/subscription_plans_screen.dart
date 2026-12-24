@@ -76,6 +76,7 @@ class _SubscriptionPlansScreenState extends State<SubscriptionPlansScreen> {
 
         return ResponsiveNavScaffold(
           currentIndex: 4,
+          mobileTitle: 'Subscription Plans',
           body: SingleChildScrollView(
             child: scrollableContent,
           ),

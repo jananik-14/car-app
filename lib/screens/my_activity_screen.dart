@@ -584,7 +584,18 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: _navy),
-                      onPressed: () => openVehicleDetail(context, lid),
+                      onPressed: () {
+                        if (lid.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Vehicle Details PDF is not available for this listing.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+                        context.push('/listing-pdf/$lid');
+                      },
                       child: const Text('View Vehicle', style: TextStyle(color: Colors.white)),
                     ),
                   ),
@@ -793,7 +804,17 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                       if (status == 'pending') {
                         context.push('/post_vehicle', extra: {'listingId': _s(item['id'])});
                       } else {
-                        context.push('/listing-pdf/${_s(item['id'])}');
+                        final listingId = _s(item['id']);
+                        if (listingId.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Vehicle Details PDF is not available for this listing.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+                        context.push('/listing-pdf/$listingId');
                       }
                     },
                     child: Text(status == 'pending' ? 'Edit Listing' : 'View Details'),

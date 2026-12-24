@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../theme/app_theme.dart';
+import '../utils/responsive_helper.dart';
 import '../services/admin_clients_store.dart';
 import '../services/admin_notification_store.dart';
 import '../services/auth_service.dart';
@@ -23,6 +25,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = ResponsiveHelper.isMobile(context);
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
@@ -35,30 +38,44 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       iconTheme: const IconThemeData(color: navyColor),
-      titleSpacing: 8,
-      title: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      titleSpacing: isMobile ? 4 : 8,
+      title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'Wheels2Drive',
-            style: TextStyle(
-              color: navyColor,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
+          if (isMobile) ...[
+            Container(
+              width: 36,
+              height: 36,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            'ADMIN PORTAL',
-            style: TextStyle(
-              color: orangeColor,
-              fontSize: 9,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+            const SizedBox(width: 8),
+          ],
+          const Flexible(
+            child: Text(
+              'ADMIN PORTAL',
+              style: TextStyle(
+                color: orangeColor,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.6,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
           ),
         ],
       ),

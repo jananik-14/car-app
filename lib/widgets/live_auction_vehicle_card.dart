@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
-import '../router/app_router.dart';
 import '../utils/local_listings_store.dart';
 import '../utils/watchlist_store.dart';
 import '../services/subscription_store.dart';
@@ -10,6 +9,7 @@ import '../utils/profile_storage_helper.dart';
 import '../services/admin_notification_store.dart';
 import 'custom_network_image.dart';
 import 'countdown_timer.dart';
+import 'buyer_vehicle_gallery_dialog.dart';
 import 'listing_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/currency_formatter.dart';
@@ -110,75 +110,58 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
     setState(() {});
   }
 
-  void _checkSubscriptionAndProceed(VoidCallback onProceed) {
-    bool isSubscribed = SubscriptionStore().isActive;
-    bool isPending = SubscriptionStore().isPending;
-
-    if (!isSubscribed) {
-      showModalBottomSheet(
-        context: context,
-        backgroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-        builder: (ctx) => Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: orange.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.lock, color: orange, size: 24),
+  void _showSubscriptionRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.lock_outline, color: orange),
+            const SizedBox(width: 8),
+            const Text(
+              'Subscription Required',
+              style: TextStyle(
+                color: Color(0xFF001128),
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
               ),
-              const SizedBox(height: 16),
-              const Text('Subscription required',
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF001128))),
-              const SizedBox(height: 8),
-              Text(
-                isPending
-                    ? 'Your subscription is pending approval.'
-                    : 'Subscribe to place bids on live auctions',
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    context.push('/subscription');
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: orange,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text(isPending ? 'View Status' : 'Subscribe Now',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel',
-                    style: TextStyle(color: Colors.grey, fontSize: 16)),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
+        content: const Text(
+          'Please subscribe to a plan to participate in live auctions.',
+          style: TextStyle(fontSize: 15, color: Color(0xFF334155)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.push('/subscription');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: orange,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              'Subscribe Now',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _checkSubscriptionAndProceed(VoidCallback onProceed) {
+    if (!SubscriptionStore().isActive) {
+      _showSubscriptionRequiredDialog();
     } else {
       onProceed();
     }
@@ -292,10 +275,8 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => openVehicleDetail(context, widget.vehicle['id'].toString()),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 24),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20),
@@ -315,13 +296,20 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
             // Image Area
             Stack(
               children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: ListingImage(
-                    listing: widget.vehicle,
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
+                GestureDetector(
+                  onTap: () => BuyerVehicleGalleryDialog.show(context, widget.vehicle),
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                      child: ListingImage(
+                        listing: widget.vehicle,
+                        height: 180,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        excludeRc: true,
+                      ),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -359,6 +347,7 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
                     builder: (context, child) {
                       bool isSaved = WatchlistStore().isSaved(widget.vehicle['id']);
                       return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: () {
                           WatchlistStore().toggleSave(widget.vehicle['id']);
                         },
@@ -417,13 +406,14 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
                   ),
                   const SizedBox(height: 16),
                   ListenableBuilder(
-                    listenable: LocalListingsStore(),
+                    listenable: Listenable.merge([LocalListingsStore(), SubscriptionStore()]),
                     builder: (context, _) {
                       final bidsPlaced = int.tryParse(_liveVehicle['bidsPlaced']?.toString() ?? '0') ?? int.tryParse(_liveVehicle['bids_placed']?.toString() ?? '0') ?? 0;
                       
                       final minRequired = minimumRequiredBid;
                       final isFieldEmpty = _offerController.text.isEmpty;
                       final isValid = isBidValid;
+                      final isSubscribed = SubscriptionStore().isActive;
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,9 +528,16 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
                                 const Text('Your Offer',
                                     style: TextStyle(
                                         fontSize: 14, fontWeight: FontWeight.bold)),
-                                Text('Current Highest Bid: ₹${CurrencyFormatter.formatCurrency(liveCurrentBid)}',
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'Current Highest Bid: ₹${CurrencyFormatter.formatCurrency(liveCurrentBid)}',
+                                    textAlign: TextAlign.end,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                        color: Colors.grey.shade600, fontSize: 12, fontWeight: FontWeight.bold)),
+                                        color: Colors.grey.shade600, fontSize: 12, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 8),
@@ -605,7 +602,9 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
                               width: double.infinity,
                               height: 48,
                               child: ElevatedButton(
-                                onPressed: isValid ? _submitBid : null,
+                                onPressed: !isSubscribed
+                                    ? _showSubscriptionRequiredDialog
+                                    : (isValid ? _submitBid : null),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: orange,
                                   disabledBackgroundColor: Colors.grey.shade300,
@@ -660,7 +659,6 @@ class _LiveAuctionVehicleCardState extends State<LiveAuctionVehicleCard> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }

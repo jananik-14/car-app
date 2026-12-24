@@ -29,9 +29,10 @@ import '../screens/payment_screen.dart';
 import '../screens/subscription_checkout_screen.dart';
 
 import '../services/auth_service.dart';
+import '../utils/profile_storage_helper.dart';
 
 void openVehicleDetail(BuildContext context, String listingId) {
-  context.push('/listing-pdf/$listingId');
+  context.push('/vehicle_detail/$listingId');
 }
 
 class AppRouter {
@@ -60,7 +61,7 @@ class AppRouter {
         ),
       ),
     ),
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final loggedIn = AuthService().isLoggedIn;
       final location = state.uri.path;
       final isAuthRoute = location == '/login' || location == '/otp';
@@ -72,11 +73,34 @@ class AppRouter {
         if (!isAuthRoute) {
           return '/login';
         }
+        return null;
       }
 
-      if (loggedIn && location == '/login') {
-        final isAdmin = AuthService.currentUserRole == 'admin';
-        return isAdmin ? '/admin' : '/browse';
+      final isAdmin = AuthService.currentUserRole == 'admin';
+      if (isAdmin) {
+        if (location == '/login') {
+          return '/admin';
+        }
+        return null;
+      }
+
+      final phone = AuthService().currentPhone ?? '';
+      final isProfileComplete = await ProfileStorageHelper.isProfileComplete(phone);
+      final isTermsAccepted = await ProfileStorageHelper.isTermsAccepted(phone);
+
+      if (!isProfileComplete) {
+        return location == '/profile_creation' ? null : '/profile_creation';
+      }
+
+      if (!isTermsAccepted) {
+        return location == '/terms' ? null : '/terms';
+      }
+
+      if (location == '/login' ||
+          location == '/otp' ||
+          location == '/profile_creation' ||
+          location == '/terms') {
+        return '/browse';
       }
 
       return null;

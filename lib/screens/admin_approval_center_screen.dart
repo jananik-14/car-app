@@ -162,77 +162,118 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
     if (path.isNotEmpty) {
       showDialog(
         context: context,
-        builder: (ctx) => Dialog(
-          child: Stack(
-            children: [
-              FutureBuilder<Uint8List?>(
-                future: BlobStorage().get(path),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return const SizedBox(
-                      height: 250,
-                      width: 300,
-                      child: Center(
-                        child: Text('Document preview not available'),
-                      ),
-                    );
-                  }
-                  if (snapshot.data != null && snapshot.data!.isNotEmpty) {
-                    return InteractiveViewer(
-                      child: Image.memory(
-                        snapshot.data!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => const SizedBox(
-                          height: 250,
-                          width: 300,
-                          child: Center(
-                            child: Text('Document preview not available'),
+        builder: (ctx) {
+          final size = MediaQuery.sizeOf(ctx);
+          final isMobile = size.width < 600;
+          final maxW = isMobile ? size.width * 0.88 : 460.0;
+          final maxH = isMobile ? size.height * 0.58 : (size.height * 0.65).clamp(280.0, 500.0);
+
+          return Dialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxH),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Payment Proof',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: _navy,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                    );
-                  }
-                  bool fileExists = false;
-                  try {
-                    fileExists = File(path).existsSync();
-                  } catch (_) {
-                    fileExists = false;
-                  }
-                  if (fileExists) {
-                    return InteractiveViewer(
-                      child: Image.file(
-                        File(path),
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => const SizedBox(
-                          height: 250,
-                          width: 300,
-                          child: Center(
-                            child: Text('Document preview not available'),
-                          ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 20),
+                          tooltip: 'Close',
+                          onPressed: () => Navigator.pop(ctx),
                         ),
-                      ),
-                    );
-                  }
-                  return const SizedBox(
-                    height: 250,
-                    width: 300,
-                    child: Center(
-                      child: Text('Document preview not available'),
+                      ],
                     ),
-                  );
-                },
+                  ),
+                  const Divider(height: 1, thickness: 1),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: FutureBuilder<Uint8List?>(
+                        future: BlobStorage().get(path),
+                        builder: (context, snapshot) {
+                          if (snapshot.hasError) {
+                            return const SizedBox(
+                              height: 180,
+                              width: 260,
+                              child: Center(
+                                child: Text('Document preview not available'),
+                              ),
+                            );
+                          }
+                          if (snapshot.data != null && snapshot.data!.isNotEmpty) {
+                            return InteractiveViewer(
+                              minScale: 0.5,
+                              maxScale: 4.0,
+                              child: Image.memory(
+                                snapshot.data!,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                                  height: 180,
+                                  width: 260,
+                                  child: Center(
+                                    child: Text('Document preview not available'),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          bool fileExists = false;
+                          try {
+                            fileExists = File(path).existsSync();
+                          } catch (_) {
+                            fileExists = false;
+                          }
+                          if (fileExists) {
+                            return InteractiveViewer(
+                              minScale: 0.5,
+                              maxScale: 4.0,
+                              child: Image.file(
+                                File(path),
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) => const SizedBox(
+                                  height: 180,
+                                  width: 260,
+                                  child: Center(
+                                    child: Text('Document preview not available'),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          return const SizedBox(
+                            height: 180,
+                            width: 260,
+                            child: Center(
+                              child: Text('Document preview not available'),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.black, size: 30),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1694,18 +1735,19 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
                         ],
                       ),
                     ),
-                    Container(
-                      height: 72,
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF9FAFB),
-                        border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
-                        borderRadius: BorderRadius.only(
-                          bottomLeft: Radius.circular(16),
-                          bottomRight: Radius.circular(16),
-                        ),
+                    ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(16),
+                        bottomRight: Radius.circular(16),
                       ),
-                      child: ListView.separated(
+                      child: Container(
+                        height: 72,
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF9FAFB),
+                          border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+                        ),
+                        child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: photoLabels.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -1733,6 +1775,7 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
                             ),
                           );
                         },
+                      ),
                       ),
                     ),
                   ],
@@ -3220,63 +3263,65 @@ class _AdminApprovalCenterScreenState extends State<AdminApprovalCenterScreen> {
   void _showScreenshotDialog(Uint8List bytes) {
     showDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Payment Screenshot',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: _navy,
+      builder: (ctx) {
+        final size = MediaQuery.sizeOf(ctx);
+        final isMobile = size.width < 600;
+        final maxW = isMobile ? size.width * 0.88 : 460.0;
+        final maxH = isMobile ? size.height * 0.58 : (size.height * 0.65).clamp(280.0, 500.0);
+
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxH),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Payment Screenshot',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: _navy,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 20),
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, thickness: 1),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: InteractiveViewer(
+                      minScale: 0.5,
+                      maxScale: 4.0,
+                      child: Image.memory(
+                        bytes,
+                        fit: BoxFit.contain,
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1, thickness: 1),
-              Flexible(
-                child: InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 4.0,
-                  child: Center(
-                    child: Image.memory(
-                      bytes,
-                      fit: BoxFit.contain,
-                    ),
                   ),
                 ),
-              ),
-              const Divider(height: 1, thickness: 1),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Close'),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

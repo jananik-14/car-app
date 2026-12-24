@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../utils/profile_storage_helper.dart';
 import '../utils/temp_admin_config.dart';
 
 class AdminClientsStore extends ChangeNotifier {
@@ -54,6 +55,21 @@ class AdminClientsStore extends ChangeNotifier {
       timestamp: now,
     );
     notifyListeners();
+  }
+
+  void updateLoginName(String phone, String name) {
+    if (name.trim().isEmpty) return;
+    final norm = ProfileStorageHelper.normalizePhone(phone);
+    bool updated = false;
+    for (final login in activeLogins) {
+      if (ProfileStorageHelper.normalizePhone(login['phone']?.toString() ?? '') == norm) {
+        login['name'] = name.trim();
+        updated = true;
+      }
+    }
+    if (updated) {
+      notifyListeners();
+    }
   }
 
   void removeLogin(String phone, {String? reason}) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../router/app_router.dart';
+import '../widgets/buyer_vehicle_gallery_dialog.dart';
+import '../theme/app_theme.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/responsive_nav_scaffold.dart';
 import '../utils/watchlist_store.dart';
@@ -85,29 +86,79 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   }
 
   PreferredSizeWidget _buildAppBar() {
+    final isMobile = ResponsiveHelper.isMobile(context);
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
-      title: Text(
-        'Watchlist',
-        style: TextStyle(color: navyBlue, fontWeight: FontWeight.bold, fontSize: 22),
-      ),
+      titleSpacing: isMobile ? 16 : 24,
+      title: isMobile
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    'Watchlist',
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                          letterSpacing: -0.3,
+                        ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            )
+          : Text(
+              'Watchlist',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                    letterSpacing: -0.3,
+                  ),
+            ),
     );
   }
 
   Widget _buildHeadingRow(int totalCount) {
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
       width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '$totalCount saved lots',
-            style: TextStyle(color: navyBlue, fontWeight: FontWeight.bold, fontSize: 16),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.outline,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
           ),
         ],
       ),
@@ -217,31 +268,36 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
       tagColor = navyBlue.withValues(alpha: 0.9);
     }
 
-    return GestureDetector(
-      onTap: () => openVehicleDetail(context, vehicle['id'].toString()),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: ListingImage(
-                    listing: vehicle,
-                    height: 160,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            children: [
+              GestureDetector(
+                onTap: () => BuyerVehicleGalleryDialog.show(context, vehicle),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    child: ListingImage(
+                      listing: vehicle,
+                      height: 160,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      excludeRc: true,
+                    ),
                   ),
                 ),
+              ),
                 Positioned(
                   top: 12,
                   left: 12,
@@ -309,7 +365,14 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(priceLabel, style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+                      Flexible(
+                        child: Text(
+                          priceLabel,
+                          style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Text(currentPriceDisplay, style: TextStyle(color: navyBlue, fontWeight: FontWeight.bold, fontSize: 16)),
                     ],
                   ),
@@ -318,7 +381,6 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 }

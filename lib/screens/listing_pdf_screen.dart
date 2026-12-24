@@ -22,14 +22,14 @@ class ListingPdfScreen extends StatelessWidget {
     ];
 
     final listing = allListings.firstWhere(
-      (l) => l['id'] == listingId,
+      (l) => l['id']?.toString() == listingId,
       orElse: () => {},
     );
 
     if (listing.isEmpty) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Listing PDF'),
+          title: const Text('Vehicle Details PDF'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () {
@@ -41,7 +41,39 @@ class ListingPdfScreen extends StatelessWidget {
             },
           ),
         ),
-        body: const Center(child: Text('Listing not found')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.picture_as_pdf_outlined, size: 64, color: Colors.grey),
+                const SizedBox(height: 16),
+                const Text(
+                  'Vehicle Details PDF not available for this listing.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/browse');
+                    }
+                  },
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Go Back'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFB7800),
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
@@ -91,13 +123,29 @@ class ListingPdfScreen extends StatelessWidget {
                       ],
                     ),
                     child: FutureBuilder<Uint8List>(
-                      future: Future.value(
-                          ListingDocumentService.generateListingPdf(listing)),
+                      future: ListingDocumentService.generateListingPdf(listing),
                       builder: (context, snapshot) {
-                        if (!snapshot.hasData)
+                        if (snapshot.hasError) {
+                          return const Center(
+                            child: Text(
+                              'Vehicle Details PDF could not be generated.',
+                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                            ),
+                          );
+                        }
+                        if (!snapshot.hasData) {
                           return const Center(
                               child: CircularProgressIndicator());
+                        }
                         final pdfData = snapshot.data!;
+                        if (pdfData.isEmpty) {
+                          return const Center(
+                            child: Text(
+                              'Vehicle Details PDF is empty.',
+                              style: TextStyle(fontSize: 16, color: Colors.grey),
+                            ),
+                          );
+                        }
                         return Column(
                           children: [
                             Expanded(

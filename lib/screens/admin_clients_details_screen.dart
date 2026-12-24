@@ -1329,6 +1329,19 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
     );
   }
 
+  String _resolveActiveLoginName(Map<String, dynamic> session) {
+    final phone = ProfileStorageHelper.normalizePhone(_s(session['phone']));
+    final match = _clients.where((c) => c.phone == phone);
+    if (match.isNotEmpty && match.first.name != 'Client ($phone)') {
+      return match.first.name;
+    }
+    final rawName = _s(session['name']);
+    if (rawName.isNotEmpty && ProfileStorageHelper.normalizePhone(rawName) != phone) {
+      return _toTitleCase(rawName);
+    }
+    return 'Client ($phone)';
+  }
+
   // TAB 2: ACTIVE LOGINS
   Widget _buildActiveLoginsTab() {
     final store = AdminClientsStore();
@@ -1339,7 +1352,7 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
       return _isValidClientPhone(p);
     }).where((l) {
       if (_searchQuery.isEmpty) return true;
-      final name = _s(l['name']).toLowerCase();
+      final name = _resolveActiveLoginName(l).toLowerCase();
       final phone = _s(l['phone']);
       return name.contains(_searchQuery) || phone.contains(_searchQuery);
     }).toList();
@@ -1357,7 +1370,7 @@ class _AdminClientsDetailsScreenState extends State<AdminClientsDetailsScreen> {
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final session = clientLogins[index];
-        final name = _toTitleCase(_s(session['name'], 'Client'));
+        final name = _resolveActiveLoginName(session);
         final phone = ProfileStorageHelper.normalizePhone(_s(session['phone']));
         final device = _s(session['device'], 'Web');
 

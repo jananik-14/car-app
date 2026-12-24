@@ -14,6 +14,10 @@ class ProfileFormFields extends StatefulWidget {
   final Uint8List? initialProfileImageBytes;
   final Function(XFile?, Uint8List?) onImageChanged;
   final VoidCallback onChanged;
+  final String? nameError;
+  final String? emailError;
+  final String? cityError;
+  final String? dobError;
 
   const ProfileFormFields({
     super.key,
@@ -25,6 +29,10 @@ class ProfileFormFields extends StatefulWidget {
     this.initialProfileImageBytes,
     required this.onImageChanged,
     required this.onChanged,
+    this.nameError,
+    this.emailError,
+    this.cityError,
+    this.dobError,
   });
 
   @override
@@ -178,15 +186,15 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
       children: [
         _buildProfilePhoto(),
         const SizedBox(height: 32),
-        _buildTextField('Full Name *', widget.nameController, TextInputType.name),
+        _buildTextField('Full Name *', widget.nameController, TextInputType.name, errorText: widget.nameError),
         if (widget.mobileController != null) ...[
           const SizedBox(height: 16),
           _buildTextField('Mobile Number', widget.mobileController!, TextInputType.phone, readOnly: true),
         ],
         const SizedBox(height: 16),
-        _buildTextField('Email Address *', widget.emailController, TextInputType.emailAddress),
+        _buildTextField('Email Address *', widget.emailController, TextInputType.emailAddress, errorText: widget.emailError),
         const SizedBox(height: 16),
-        _buildTextField('City / Location *', widget.cityController, TextInputType.text),
+        _buildTextField('City / Location *', widget.cityController, TextInputType.text, errorText: widget.cityError),
         const SizedBox(height: 16),
         _buildDobRow(),
       ],
@@ -258,10 +266,10 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
         Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
         const SizedBox(height: 6),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
           decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFDDDDDD)),
-            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.7)),
+            borderRadius: BorderRadius.circular(12),
             color: Colors.white,
           ),
           child: DropdownButtonHideUnderline(
@@ -343,14 +351,15 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
             ),
           ],
         ),
-        if (isDateInvalid)
-          const Padding(
-            padding: EdgeInsets.only(top: 8.0, left: 4.0),
+        if (isDateInvalid || widget.dobError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0, left: 4.0),
             child: Text(
-              'Please select a valid date',
+              isDateInvalid ? 'Please select a valid date.' : widget.dobError!,
               style: TextStyle(
-                color: Colors.red,
+                color: Colors.red.shade700,
                 fontSize: 12,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -358,7 +367,15 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
     );
   }
 
-  Widget _buildTextField(String label, TextEditingController controller, TextInputType keyboardType, {bool readOnly = false, VoidCallback? onTap}) {
+  Widget _buildTextField(
+    String label,
+    TextEditingController controller,
+    TextInputType keyboardType, {
+    bool readOnly = false,
+    VoidCallback? onTap,
+    String? errorText,
+  }) {
+    final hasError = errorText != null && errorText.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -386,18 +403,36 @@ class _ProfileFormFieldsState extends State<ProfileFormFields> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: hasError ? Colors.red.shade400 : Colors.grey.shade300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(
+                color: hasError ? Colors.red.shade400 : AppColors.outlineVariant.withValues(alpha: 0.7),
+                width: hasError ? 1.5 : 1.0,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.primary),
+              borderSide: BorderSide(
+                color: hasError ? Colors.red.shade600 : AppColors.secondaryContainer,
+                width: 1.5,
+              ),
             ),
           ),
         ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(top: 6.0, left: 4.0),
+            child: Text(
+              errorText,
+              style: TextStyle(
+                color: Colors.red.shade700,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
       ],
     );
   }

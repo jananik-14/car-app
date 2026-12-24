@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
 import '../services/subscription_store.dart';
 import '../utils/profile_storage_helper.dart';
+import '../utils/responsive_helper.dart';
 import '../utils/blob_storage.dart';
 import '../widgets/responsive_nav_scaffold.dart';
 import '../widgets/user_avatar.dart';
@@ -132,18 +133,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Header title
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8.0, bottom: 12.0),
-                        child: Text(
-                          'Profile',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
+                      // Header title (desktop/tablet only; mobile uses ResponsiveNavScaffold header)
+                      if (!ResponsiveHelper.isMobile(context)) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4.0, bottom: 12.0),
+                          child: Text(
+                            'Profile',
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontSize: 22,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.3,
+                                ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
 
                       // User Info Card
                       _buildUserInfoCard(),
@@ -151,19 +156,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       // Menu Section
                       _buildMenuSection(),
-                      const SizedBox(height: 24),
-
-                      // Version text
-                      const Center(
-                        child: Text(
-                          'Version 1.0.0',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -174,6 +166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildUserInfoCard() {
+    final isCompact = MediaQuery.sizeOf(context).width < 360;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
@@ -187,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
         border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.4)),
       ),
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isCompact ? 16 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -195,8 +188,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Avatar
-              UserAvatar(_phone, _name, size: 68),
-              const SizedBox(width: 16),
+              UserAvatar(_phone, _name, size: isCompact ? 48 : 68),
+              SizedBox(width: isCompact ? 10 : 16),
 
               // Name & KYC Status Badge
               Expanded(
@@ -208,11 +201,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Expanded(
                           child: Text(
                             _toTitleCase(_name),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -230,18 +223,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             side: BorderSide(color: AppColors.outlineVariant.withValues(alpha: 0.6)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.edit_outlined, size: 13, color: AppColors.primary),
-                              SizedBox(width: 4),
+                              const Icon(Icons.edit_outlined, size: 13, color: AppColors.primary),
+                              const SizedBox(width: 4),
                               Text(
                                 'Edit',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.primary,
-                                ),
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
                               ),
                             ],
                           ),
@@ -337,19 +330,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Text(
                 label,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.outline,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: AppColors.outline,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
+                    ),
               ),
               Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -453,18 +447,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       title: Text(
         title,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: mainColor,
-        ),
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: mainColor,
+            ),
       ),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(
-          fontSize: 12,
-          color: AppColors.outline,
-        ),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontSize: 12,
+              color: AppColors.outline,
+            ),
       ),
       trailing: isDestructive
           ? null

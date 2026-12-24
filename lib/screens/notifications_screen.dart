@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive_helper.dart';
 import '../widgets/responsive_nav_scaffold.dart';
 import '../services/client_notification_store.dart';
 import '../services/auth_service.dart';
@@ -87,46 +88,57 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _buildHeader() {
     const lightBlueGrey = Color(0xFFEEF1F7);
+    final isMobile = ResponsiveHelper.isMobile(context);
+    final horizontalPadding = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
+    final unreadCount = ClientNotificationStore().unreadCountFor(AuthService().currentPhone ?? '');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Notifications',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
-              ),
-              if (ClientNotificationStore().unreadCountFor(AuthService().currentPhone ?? '') > 0) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${ClientNotificationStore().unreadCountFor(AuthService().currentPhone ?? '')}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      height: 1.0,
+      padding: EdgeInsets.fromLTRB(horizontalPadding, isMobile ? 12 : 20, horizontalPadding, 16),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            if (!isMobile || unreadCount > 0)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isMobile)
+                    Flexible(
+                      child: Text(
+                        'Notifications',
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                              letterSpacing: -0.3,
+                            ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+                  if (unreadCount > 0) ...[
+                    if (!isMobile) const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '$unreadCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          height: 1.0,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -135,23 +147,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ClientNotificationStore().markAllAsReadFor(AuthService().currentPhone ?? '');
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
                     color: lightBlueGrey,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.done_all, size: 14, color: AppColors.primary),
-                      SizedBox(width: 4),
+                      const Icon(Icons.done_all, size: 14, color: AppColors.primary),
+                      const SizedBox(width: 4),
                       Text(
                         'Mark read',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: AppColors.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ],
                   ),
@@ -163,23 +175,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ClientNotificationStore().clearAllFor(AuthService().currentPhone ?? '');
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
                     color: lightBlueGrey,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.clear_all, size: 14, color: AppColors.primary),
-                      SizedBox(width: 4),
+                      const Icon(Icons.clear_all, size: 14, color: AppColors.primary),
+                      const SizedBox(width: 4),
                       Text(
                         'Clear',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: AppColors.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ],
                   ),
@@ -188,6 +200,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ],
           ),
         ],
+      ),
       ),
     );
   }
@@ -403,19 +416,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               children: [
                 RichText(
                   text: TextSpan(
-                    style: TextStyle(
-                      color: showDot ? AppColors.primary : AppColors.onSurface,
-                      fontSize: 14,
-                      height: 1.4,
-                      fontWeight: showDot ? FontWeight.bold : FontWeight.normal,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: showDot ? AppColors.primary : AppColors.onSurface,
+                          fontSize: 14,
+                          height: 1.45,
+                          fontWeight: showDot ? FontWeight.w600 : FontWeight.w400,
+                        ),
                     children: [
                       TextSpan(text: title),
                       if (boldHighlight.isNotEmpty)
                         TextSpan(
                           text: boldHighlight,
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             color: highlightColor,
                           ),
                         ),
@@ -439,11 +452,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                     Text(
                       time,
-                      style: const TextStyle(
-                        color: AppColors.outline,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.outline,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                     ),
                   ],
                 ),
